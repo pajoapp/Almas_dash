@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>داشبورد مدیریتی الماس جور</title>
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --primary:#0f4c81; --primary-dark:#0a355c; --primary-light:#1e88e5;
+    --accent:#f59e0b; --accent-2:#c2410c;
+    --success:#16a34a; --warning:#d97706; --danger:#dc2626;
+    --purple:#7c3aed; --pink:#db2777;
+    --bg:#f1f5f9; --card:#ffffff; --card-2:#f8fafc;
+    --text:#1e293b; --text-2:#334155; --muted:#64748b; --border:#e2e8f0;
+    --shadow:0 4px 20px rgba(15,76,129,.08);
+    --shadow-hover:0 8px 28px rgba(15,76,129,.14);
+    --radius:16px;
+  }
+  [data-theme="dark"]{
+    --primary:#3b82f6; --primary-dark:#1e40af; --primary-light:#60a5fa;
+    --accent:#fbbf24; --accent-2:#fb923c;
+    --success:#22c55e; --warning:#f59e0b; --danger:#ef4444;
+    --purple:#a78bfa; --pink:#f472b6;
+    --bg:#0b1220; --card:#111a2e; --card-2:#0f172a;
+    --text:#e2e8f0; --text-2:#cbd5e1; --muted:#94a3b8; --border:#1e293b;
+    --shadow:0 4px 20px rgba(0,0,0,.35);
+    --shadow-hover:0 8px 28px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Vazirmatn', Tahoma, sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.7;
+    padding-bottom:40px; min-height:100vh;
+    transition:background .35s ease, color .35s ease;
+  }
+  header{
+    background:linear-gradient(135deg, var(--primary-dark), var(--primary), var(--primary-light));
+    color:#fff; padding:18px 16px 16px;
+    box-shadow:0 6px 26px rgba(0,0,0,.22);
+    position:relative; overflow:hidden;
+  }
+  header::before{
+    content:''; position:absolute; top:-80px; left:-80px;
+    width:220px; height:220px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,.18), transparent 70%);
+    pointer-events:none;
+  }
+  header::after{
+    content:''; position:absolute; bottom:-100px; right:-60px;
+    width:240px; height:240px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,.1), transparent 70%);
+    pointer-events:none;
+  }
+  .header-inner{
+    max-width:1340px; margin:0 auto;
+    display:flex; flex-wrap:wrap; justify-content:space-between;
+    align-items:center; gap:12px; position:relative; z-index:2;
+  }
+  header h1{font-size:1.28rem; font-weight:900; letter-spacing:-.3px;}
+  header p{font-size:.8rem; opacity:.9; margin-top:2px;}
+  .header-actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .btn{
+    border:none; cursor:pointer; padding:9px 14px; border-radius:10px;
+    font-family:inherit; font-weight:700; font-size:.8rem;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:transform .18s ease, box-shadow .18s ease, background .2s ease;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn-light{
+    background:rgba(255,255,255,.16); color:#fff;
+    backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,.25);
+  }
+  .btn-light:hover{background:rgba(255,255,255,.28);}
+  .btn-accent{
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#fff; box-shadow:0 4px 14px rgba(245,158,11,.35);
+  }
+  .btn-accent:hover{box-shadow:0 6px 20px rgba(245,158,11,.5);}
+  .theme-toggle{
+    width:38px; height:38px; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:1.05rem; background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.25); color:#fff;
+    cursor:pointer; transition:transform .3s ease, background .2s ease;
+  }
+  .theme-toggle:hover{background:rgba(255,255,255,.3); transform:rotate(18deg);}
+
+  main{max-width:1340px; margin:20px auto; padding:0 14px;}
+
+  .top-bar{
+    display:flex; flex-wrap:wrap; justify-content:space-between;
+    align-items:center; gap:10px; margin-bottom:14px;
+  }
+  .upload-btn-wrap{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .upload-btn{
+    background:var(--card); color:var(--primary);
+    border:1.5px dashed var(--primary); padding:9px 16px;
+    border-radius:11px; font-weight:800; font-size:.82rem;
+    cursor:pointer; transition:.2s; display:inline-flex; align-items:center; gap:7px;
+  }
+  .upload-btn:hover{background:var(--primary); color:#fff; border-style:solid;}
+  #upload-status{font-size:.78rem; color:var(--muted); transition:color .2s;}
+  #upload-status.ok{color:var(--success);}
+  #upload-status.err{color:var(--danger);}
+
+  .kpi-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr));
+    gap:13px; margin-bottom:16px;
+  }
+  .kpi{
+    background:var(--card); border:1px solid var(--border);
+    border-radius:var(--radius); padding:15px 16px;
+    position:relative; overflow:hidden; box-shadow:var(--shadow);
+    transition:transform .25s ease, box-shadow .25s ease;
+    animation:fadeUp .45s ease both;
+  }
+  .kpi:hover{transform:translateY(-4px); box-shadow:var(--shadow-hover);}
+  .kpi::before{
+    content:''; position:absolute; right:0; top:0; bottom:0;
+    width:4px; background:var(--primary); border-radius:0 4px 4px 0;
+  }
+  .kpi.green::before{background:var(--success);}
+  .kpi.amber::before{background:var(--warning);}
+  .kpi.red::before{background:var(--danger);}
+  .kpi.purple::before{background:var(--purple);}
+  .kpi.pink::before{background:var(--pink);}
+  .kpi .lbl{font-size:.77rem; color:var(--muted); font-weight:600;}
+  .kpi .val{font-size:1.2rem; font-weight:900; color:var(--text); margin-top:4px; letter-spacing:-.4px;}
+  .kpi .sub{font-size:.7rem; color:var(--muted); margin-top:3px;}
+  .kpi.green .val{color:var(--success);}
+  .kpi.amber .val{color:var(--warning);}
+  .kpi.red .val{color:var(--danger);}
+  .kpi.purple .val{color:var(--purple);}
+  .kpi.pink .val{color:var(--pink);}
+
+  @keyframes fadeUp{
+    from{opacity:0; transform:translateY(12px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  .tabs{
+    display:flex; gap:6px; overflow-x:auto; margin-bottom:14px;
+    padding-bottom:6px; border-bottom:2px solid var(--border);
+    scrollbar-width:thin;
+  }
+  .tab-btn{
+    border:none; cursor:pointer; background:transparent;
+    padding:9px 14px; border-radius:10px; font-family:inherit;
+    font-weight:700; font-size:.82rem; color:var(--muted);
+    white-space:nowrap; transition:.2s;
+  }
+  .tab-btn:hover{background:var(--card); color:var(--text);}
+  .tab-btn.active{
+    background:linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color:#fff; box-shadow:0 4px 14px rgba(15,76,129,.3);
+  }
+
+  .tab-content{display:none;}
+  .tab-content.active{display:block; animation:fadeUp .35s ease;}
+
+  .section-title{
+    font-size:1rem; font-weight:900; color:var(--text);
+    margin:0 0 12px; display:flex; justify-content:space-between;
+    align-items:center; flex-wrap:wrap; gap:8px;
+  }
+  .section-title .badge{
+    font-size:.7rem; background:var(--card-2); color:var(--primary);
+    padding:3px 10px; border-radius:20px; border:1px solid var(--border); font-weight:700;
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border);
+    border-radius:var(--radius); padding:16px; margin-bottom:14px;
+    box-shadow:var(--shadow); transition:background .3s, border-color .3s;
+  }
+  .charts-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr));
+    gap:13px; margin-bottom:14px;
+  }
+  canvas{width:100%; max-height:230px; display:block;}
+  table{width:100%; border-collapse:collapse; font-size:.78rem; background:var(--card);}
+  .table-responsive{overflow-x:auto; border-radius:10px;}
+  th,td{
+    padding:8px 7px; border:1px solid var(--border);
+    text-align:center; transition:background .2s;
+  }
+  th{
+    background:var(--card-2); color:var(--text-2);
+    font-weight:800; font-size:.74rem; position:sticky; top:0;
+  }
+  tr:hover td{background:var(--card-2);}
+
+  .badge{
+    padding:3px 9px; border-radius:20px; font-size:.68rem;
+    font-weight:800; display:inline-block;
+  }
+  .b-green{background:rgba(22,163,74,.12); color:var(--success);}
+  .b-amber{background:rgba(217,119,6,.12); color:var(--warning);}
+  .b-red{background:rgba(220,38,38,.12); color:var(--danger);}
+  .b-blue{background:rgba(30,136,229,.12); color:var(--primary);}
+
+  .alert-item{
+    display:flex; gap:10px; align-items:flex-start;
+    background:rgba(217,119,6,.07); border:1px solid rgba(217,119,6,.3);
+    border-right:4px solid var(--warning); border-radius:10px;
+    padding:10px 13px; margin-bottom:8px; font-size:.82rem;
+    animation:fadeUp .3s ease both;
+  }
+  .alert-item.red{
+    background:rgba(220,38,38,.07); border-color:rgba(220,38,38,.3);
+    border-right-color:var(--danger);
+  }
+  .alert-item.blue{
+    background:rgba(30,136,229,.07); border-color:rgba(30,136,229,.3);
+    border-right-color:var(--primary);
+  }
+
+  .weekly-snapshot{
+    background:linear-gradient(135deg, rgba(15,76,129,.06), rgba(30,136,229,.08));
+    border:1.5px solid rgba(30,136,229,.25);
+    border-radius:var(--radius); padding:16px; margin-bottom:14px;
+    position:relative; overflow:hidden;
+  }
+  .weekly-snapshot h4{font-size:.92rem; font-weight:800; color:var(--primary); margin-bottom:8px;}
+  .weekly-snapshot ul{padding-right:18px; font-size:.83rem; color:var(--text-2);}
+  .weekly-snapshot li{margin-bottom:4px;}
+
+  .social-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(230px,1fr));
+    gap:12px; margin-bottom:14px;
+  }
+  .social-card{
+    background:var(--card); border:1px solid var(--border);
+    border-radius:var(--radius); padding:14px; box-shadow:var(--shadow);
+    transition:transform .25s ease, box-shadow .25s ease;
+    animation:fadeUp .4s ease both;
+  }
+  .social-card:hover{transform:translateY(-3px); box-shadow:var(--shadow-hover);}
+  .social-card h5{font-size:.86rem; color:var(--text-2); margin-bottom:6px;}
+  .social-card .big{font-size:1.15rem; font-weight:900; color:var(--pink);}
+  .social-card .sub{font-size:.72rem; color:var(--muted); margin-top:4px; line-height:1.6;}
+
+  @media (max-width:600px){
+    header h1{font-size:1.08rem;}
+    .kpi .val{font-size:1.05rem;}
+    .header-actions{width:100%; justify-content:flex-end;}
+  }
+  @media print{
+    header{background:#0f4c81 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .no-print{display:none !important;}
+    .tab-content{display:block !important;}
+    body{background:#fff; color:#000;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>📊 داشبورد مدیریتی الماس جور</h1>
+      <p>نمای یکپارچه فروش، مالی، انبار و فضای مجازی</p>
+    </div>
+    <div class="header-actions no-print">
+      <button class="theme-toggle" id="theme-toggle" title="تغییر حالت روشن/تاریک">🌙</button>
+      <button class="btn btn-light" onclick="window.print()">🖨️ چاپ PDF</button>
+      <button class="btn btn-accent" onclick="downloadJSON()">💾 ذخیره JSON</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="top-bar no-print">
+    <div class="upload-btn-wrap">
+      <button class="upload-btn" onclick="document.getElementById('fileInput').click()">📤 آپلود اکسل هلو</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFile(event)" style="display:none;">
+      <button class="upload-btn" onclick="document.getElementById('jsonInput').click()">📥 بارگذاری JSON</button>
+      <input type="file" id="jsonInput" accept=".json" onchange="handleJSON(event)" style="display:none;">
+    </div>
+    <div id="upload-status"></div>
+  </div>
+
+  <div class="tabs no-print">
+    <button class="tab-btn active" onclick="switchTab('tab-overview', this)">نمای کلی</button>
+    <button class="tab-btn" onclick="switchTab('tab-sales', this)">فروش و پرسنل</button>
+    <button class="tab-btn" onclick="switchTab('tab-finance', this)">مالی و نقدینگی</button>
+    <button class="tab-btn" onclick="switchTab('tab-inventory', this)">انبار و مغایرت</button>
+    <button class="tab-btn" onclick="switchTab('tab-social', this)">فضای مجازی</button>
+    <button class="tab-btn" onclick="switchTab('tab-alerts', this)">هشدارها</button>
+  </div>
+
+  <section id="tab-overview" class="tab-content active">
+    <div class="kpi-grid">
+      <div class="kpi green"><div class="lbl">فروش امروز</div><div class="val" id="kpi-sales-today">۰</div><div class="sub">هدف روزانه: <span id="kpi-target-day">۰</span></div></div>
+      <div class="kpi"><div class="lbl">فروش این ماه</div><div class="val" id="kpi-sales-month">۰</div><div class="sub">تحقق: <span id="kpi-sales-ach">۰٪</span></div></div>
+      <div class="kpi purple"><div class="lbl">سود ناخالص ماه</div><div class="val" id="kpi-gross-profit">۰</div><div class="sub">حاشیه: <span id="kpi-gross-margin">۰٪</span></div></div>
+      <div class="kpi amber"><div class="lbl">نقطه سر به سر فروشگاه</div><div class="val" id="kpi-bep-store">۰</div><div class="sub">فروش فعلی: <span id="kpi-bep-status">زیر هدف</span></div></div>
+      <div class="kpi red"><div class="lbl">نقدینگی در دسترس</div><div class="val" id="kpi-cash">۰</div><div class="sub">بانک + صندوق + چک</div></div>
+      <div class="kpi green"><div class="lbl">دقت انبار</div><div class="val" id="kpi-inv-acc">۰٪</div><div class="sub"><span id="kpi-inv-count">۰</span> قلم</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="card"><div class="section-title">روند فروش هفته اخیر</div><canvas id="chart-sales-trend" height="200"></canvas></div>
+      <div class="card"><div class="section-title">تحقق هدف پرسنل</div><canvas id="chart-staff-ach" height="200"></canvas></div>
+    </div>
+    <div class="weekly-snapshot">
+      <h4>خلاصه هفته</h4>
+      <ul id="weekly-snapshot-list"></ul>
+    </div>
+  </section>
+
+  <section id="tab-sales" class="tab-content">
+    <div class="card">
+      <div class="section-title">فروش و تحقق هدف پرسنل <span class="badge">به‌روزرسانی خودکار</span></div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>پرسنل</th><th>نقش</th><th>فروش</th><th>هدف</th><th>تحقق</th><th>پورسانت</th><th>وضعیت</th></tr></thead>
+          <tbody id="tbl-staff-sales"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">سهم گروه کالاها</div>
+      <canvas id="chart-category-share" height="220"></canvas>
+    </div>
+  </section>
+
+  <section id="tab-finance" class="tab-content">
+    <div class="kpi-grid">
+      <div class="kpi green"><div class="lbl">نقطه سر به سر فروشگاه</div><div class="val" id="fin-store-bep">۰</div></div>
+      <div class="kpi amber"><div class="lbl">جمع هزینه‌های ثابت</div><div class="val" id="fin-fixed">۰</div></div>
+      <div class="kpi purple"><div class="lbl">حاشیه سود ناخالص</div><div class="val" id="fin-margin">۰٪</div></div>
+      <div class="kpi red"><div class="lbl">جمع مطالبات</div><div class="val" id="fin-ar">۰</div></div>
+    </div>
+    <div class="card">
+      <div class="section-title">طرف‌حساب‌ها <span class="badge">به‌روزرسانی خودکار</span></div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>طرف‌حساب</th><th>نوع</th><th>مبلغ</th><th>روز تأخیر</th><th>وضعیت</th></tr></thead>
+          <tbody id="tbl-ar"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-inventory" class="tab-content">
+    <div class="card">
+      <div class="section-title">پرفروش‌ها — مغایرت با هلو <span class="badge">افزودن خودکار کالا</span></div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>#</th><th>کالا</th><th>هلو</th><th>فیزیکی</th><th>مغایرت</th><th>قیمت واحد</th><th>ریسک ریالی</th><th>وضعیت</th></tr></thead>
+          <tbody id="tbl-inv-top"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">کم‌فروش‌ها — مغایرت با هلو <span class="badge">افزودن خودکار کالا</span></div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>#</th><th>کالا</th><th>هلو</th><th>فیزیکی</th><th>مغایرت</th><th>قیمت واحد</th><th>ریسک ریالی</th><th>وضعیت</th></tr></thead>
+          <tbody id="tbl-inv-low"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-social" class="tab-content">
+    <div class="kpi-grid">
+      <div class="kpi pink"><div class="lbl">فالوور اینستاگرام</div><div class="val" id="soc-ig-followers">۰</div><div class="sub">رشد هفته: <span id="soc-ig-growth">۰٪</span></div></div>
+      <div class="kpi purple"><div class="lbl">مخاطبین تلگرام/واتساپ</div><div class="val" id="soc-tg-members">۰</div><div class="sub">فعالیت هفته</div></div>
+      <div class="kpi amber"><div class="lbl">پست/استوری هفته</div><div class="val" id="soc-posts">۰</div><div class="sub">ادمین و عکاس</div></div>
+      <div class="kpi green"><div class="lbl">فروش فضای مجازی</div><div class="val" id="soc-online-sales">۰</div><div class="sub">سهم از فروش: <span id="soc-online-share">۰٪</span></div></div>
+    </div>
+    <div class="card">
+      <div class="section-title">وضعیت شبکه‌های اجتماعی</div>
+      <div class="social-grid" id="social-grid"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">روند فروش آنلاین هفته</div>
+      <canvas id="chart-online-sales" height="200"></canvas>
+    </div>
+  </section>
+
+  <section id="tab-alerts" class="tab-content">
+    <div class="card">
+      <div class="section-title">هشدارهای فوری</div>
+      <div id="alerts-list"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const defaultData = {
+    settings: { fixedCost:180000000, grossMarginPct:22, monthlyTarget:900000000, dailyTarget:30000000 },
+    staff: [
+      { name:'علی', role:'فروشنده', sales:210000000, target:300000000 },
+      { name:'سارا', role:'فروشنده', sales:295000000, target:280000000 },
+      { name:'رضا', role:'انباردار', sales:0, target:0 },
+      { name:'مریم', role:'صندوق‌دار', sales:0, target:0 }
+    ],
+    salesTrend: [25000000, 28000000, 31000000, 27000000, 33000000, 36000000, 30000000],
+    categories: [
+      { name:'جوراب ساق‌بلند', sales:320000000 },
+      { name:'جوراب مچی', sales:280000000 },
+      { name:'لباس زیر', sales:180000000 },
+      { name:'ست‌ها', sales:120000000 }
+    ],
+    ar: [
+      { name:'پخش الف', type:'بدهکار', amount:45000000, days:35 },
+      { name:'عمده ب', type:'بدهکار', amount:80000000, days:75 },
+      { name:'تأمین‌کننده ج', type:'بستانکار', amount:60000000, days:20 },
+      { name:'تأمین‌کننده د', type:'بستانکار', amount:32000000, days:65 }
+    ],
+    cash: 120000000,
+    inventoryTop: [
+      { name:'جوراب ساق‌بلند نخی', book:480, phys:475, price:180000 },
+      { name:'جوراب مچی طرح‌دار', book:390, phys:390, price:120000 },
+      { name:'لباس زیر نخی ساده', book:210, phys:204, price:260000 },
+      { name:'جوراب ورزشی ضخیم', book:180, phys:180, price:150000 },
+      { name:'ست جوراب + لباس زیر', book:95, phys:95, price:390000 },
+      { name:'جوراب نیم‌ساق پنبه', book:320, phys:312, price:140000 },
+      { name:'جوراب کودک نخی', book:260, phys:260, price:90000 },
+      { name:'لباس زیر سایزبندی‌شده', book:170, phys:165, price:280000 },
+      { name:'جوراب فانتزی زنانه', book:140, phys:140, price:110000 },
+      { name:'جوراب ضخیم زمستانی', book:220, phys:215, price:165000 }
+    ],
+    inventoryLow: [
+      { name:'جوراب نیم‌ساق طرح قدیمی', book:120, phys:115, price:100000 },
+      { name:'لباس زیر سایز خاص', book:65, phys:65, price:220000 },
+      { name:'جوراب کودک طرح نامرغوب', book:90, phys:88, price:75000 },
+      { name:'ست فصلی پرفروش نبوده', book:40, phys:40, price:310000 },
+      { name:'جوراب فانتزی کم‌تقاضا', book:55, phys:55, price:85000 },
+      { name:'جوراب پنبه‌ای کوتاه', book:70, phys:68, price:95000 },
+      { name:'جوراب ساق‌کوتاه پنبه', book:60, phys:60, price:90000 },
+      { name:'جوراب لایکرا زنانه', book:48, phys:45, price:130000 },
+      { name:'لباس زیر نخی گران', book:35, phys:35, price:350000 },
+      { name:'جوراب بچگانه رنگی', book:85, phys:85, price:60000 },
+      { name:'جوراب مردانه ساده', book:95, phys:93, price:110000 },
+      { name:'جوراب طرح‌دار قدیمی', book:42, phys:42, price:100000 },
+      { name:'لباس زیر فانتزی', book:50, phys:50, price:270000 },
+      { name:'جوراب نیم‌ساق فانتزی', book:66, phys:65, price:105000 },
+      { name:'جوراب زمستانی بچگانه', book:38, phys:38, price:115000 },
+      { name:'لباس زیر زیردست', book:58, phys:58, price:240000 },
+      { name:'جوراب کوتاه اسپرت', book:75, phys:74, price:100000 },
+      { name:'جوراب فانتزی مردانه', book:45, phys:45, price:115000 },
+      { name:'جوراب کتان زنانه', book:52, phys:52, price:120000 }
+    ],
+    social: {
+      instagram: { followers:18500, growthPct:4.2, posts:14, reach:82000 },
+      telegram: { members:3200, growthPct:2.1, posts:10 },
+      whatsapp: { members:1800, growthPct:1.5, messages:95 },
+      onlineSales: 145000000,
+      onlineSalesTrend: [18000000,20000000,21000000,23000000,25000000,27000000,26000000]
+    }
+  };
+
+  const STORAGE_KEY = 'mas_exec_dashboard_final';
+  const THEME_KEY = 'mas_theme';
+  let data = loadData();
+
+  function loadData(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const p = JSON.parse(raw);
+        if(p && p.settings && p.staff && p.social) return p;
+      }
+    }catch(e){}
+    return JSON.parse(JSON.stringify(defaultData));
+  }
+  function saveData(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+  function toFa(n){ return Number(n||0).toLocaleString('fa-IR'); }
+  function fmt(n){ return Math.round(Number(n)||0).toLocaleString('fa-IR'); }
+
+  function switchTab(id, btn){
+    document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el=>el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // ================= تم روشن / تاریک =================
+  function applyTheme(theme){
+    document.documentElement.setAttribute('data-theme', theme);
+    document.getElementById('theme-toggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+    localStorage.setItem(THEME_KEY, theme);
+  }
+  function initTheme(){
+    const saved = localStorage.getItem(THEME_KEY);
+    applyTheme(saved === 'dark' ? 'dark' : 'light');
+  }
+  document.getElementById('theme-toggle').addEventListener('click', ()=>{
+    const current = document.documentElement.getAttribute('data-theme') || 'light';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+    renderCharts();
+  });
+
+  // ================= آپلود اکسل =================
+  function detectColumn(keys, keywords){
+    return keys.find(k => keywords.some(kw => String(k).toLowerCase().includes(kw)));
+  }
+
+  function handleFile(e){
+    if(!e.target.files.length) return;
+    const file = e.target.files[0];
+    const status = document.getElementById('upload-status');
+    status.className = '';
+    status.textContent = '⏳ در حال خواندن فایل...';
+
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      try{
+        const dataBin = new Uint8Array(ev.target.result);
+        const workbook = XLSX.read(dataBin, { type: 'array' });
+        const sheetNames = workbook.SheetNames;
+        let totalRows = 0;
+        let matchedAny = false;
+
+        sheetNames.forEach(sheetName => {
+          const sheet = workbook.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval:'' });
+          if(!rows.length) return;
+          const keys = Object.keys(rows[0]);
+
+          const nameKey = detectColumn(keys, ['نام','پرسنل','فروشنده','کالا','طرف‌حساب','طرف حساب','مشتری']);
+          const salesKey = detectColumn(keys, ['فروش']);
+          const targetKey = detectColumn(keys, ['هدف','تارگت']);
+          const bookKey = detectColumn(keys, ['هلو','موجودی']);
+          const physKey = detectColumn(keys, ['فیزیکی','شمارش']);
+          const priceKey = detectColumn(keys, ['قیمت']);
+          const typeKey = detectColumn(keys, ['دسته','نوع']);
+          const amountKey = detectColumn(keys, ['مبلغ']);
+          const daysKey = detectColumn(keys, ['روز','تأخیر','تاخیر']);
+          const sheetLower = sheetName.toLowerCase();
+
+          // شیت پرسنل / فروش
+          if(nameKey && salesKey && !bookKey && !physKey){
+            rows.forEach(row=>{
+              const name = String(row[nameKey] || '').trim();
+              if(!name) return;
+              const sales = +row[salesKey] || 0;
+              const target = targetKey ? (+row[targetKey] || 0) : 0;
+              let st = data.staff.find(s=>s.name === name);
+              if(!st){ st = { name, role:'فروشنده', sales:0, target:0 }; data.staff.push(st); }
+              st.sales = sales;
+              st.target = target;
+              totalRows++; matchedAny = true;
+            });
+          }
+
+          // شیت انبار
+          if(nameKey && bookKey && physKey){
+            rows.forEach((row, i)=>{
+              const name = String(row[nameKey] || '').trim();
+              if(!name) return;
+              const book = +row[bookKey] || 0;
+              const phys = +row[physKey] || 0;
+              const price = priceKey ? (+row[priceKey] || 0) : 100000;
+              let isTop = false;
+              if(typeKey){
+                const t = String(row[typeKey] || '').trim();
+                isTop = t.includes('پرفروش') || t.includes('پر فروش');
+              } else {
+                isTop = i < 10;
+              }
+              const list = isTop ? data.inventoryTop : data.inventoryLow;
+              const existing = list.find(it=>it.name === name);
+              if(existing){ existing.book = book; existing.phys = phys; if(price) existing.price = price; }
+              else { list.push({ name, book, phys, price }); }
+              totalRows++; matchedAny = true;
+            });
+          }
+
+          // شیت طرف‌حساب
+          if(nameKey && amountKey && !bookKey){
+            rows.forEach(row=>{
+              const name = String(row[nameKey] || '').trim();
+              if(!name) return;
+              const amount = +row[amountKey] || 0;
+              const type = typeKey ? String(row[typeKey] || 'بدهکار').trim() : 'بدهکار';
+              const days = daysKey ? (+row[daysKey] || 0) : 0;
+              let ar = data.ar.find(a=>a.name === name);
+              if(!ar){ ar = { name, type, amount:0, days:0 }; data.ar.push(ar); }
+              ar.amount = amount; ar.type = type; ar.days = days;
+              totalRows++; matchedAny = true;
+            });
+          }
+
+          // شیت فضای مجازی
+          if(sheetLower.includes('مجازی') || sheetLower.includes('سوشال') || sheetLower.includes('social') || sheetLower.includes('اینستاگرام')){
+            rows.forEach(row=>{
+              const platformKey = detectColumn(keys, ['پلتفرم','شبکه']) || keys[0];
+              const platform = String(row[platformKey] || '').toLowerCase();
+              const followers = +(row[detectColumn(keys, ['فالوور','دنبال‌کننده','عضو'])] || 0);
+              const posts = +(row[detectColumn(keys, ['پست','استوری'])] || 0);
+              const reach = +(row[detectColumn(keys, ['بازدید','ریچ'])] || 0);
+              const salesOnline = +(row[detectColumn(keys, ['فروش آنلاین','فروش مجازی'])] || 0);
+
+              if(platform.includes('اینستا') || platform.includes('instagram')){
+                data.social.instagram.followers = followers || data.social.instagram.followers;
+                data.social.instagram.posts = posts || data.social.instagram.posts;
+                data.social.instagram.reach = reach || data.social.instagram.reach;
+              } else if(platform.includes('تلگرا') || platform.includes('telegram')){
+                data.social.telegram.members = followers || data.social.telegram.members;
+                data.social.telegram.posts = posts || data.social.telegram.posts;
+              } else if(platform.includes('واتس') || platform.includes('whatsapp')){
+                data.social.whatsapp.members = followers || data.social.whatsapp.members;
+              }
+              if(salesOnline) data.social.onlineSales = salesOnline;
+              totalRows++; matchedAny = true;
+            });
+          }
+        });
+
+        saveData();
+        renderAll();
+        status.className = 'ok';
+        status.textContent = matchedAny
+          ? `✅ ${sheetNames.length} شیت خوانده شد — ${totalRows} ردیف به‌روز شد.`
+          : '⚠️ داده‌ای مطابق ساختار تشخیص داده نشد.';
+      }catch(err){
+        status.className = 'err';
+        status.textContent = '❌ خطا در خواندن فایل: ' + err.message;
+      }
+      e.target.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // ================= JSON =================
+  function downloadJSON(){
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'data.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+  function handleJSON(e){
+    if(!e.target.files.length) return;
+    const file = e.target.files[0];
+    const status = document.getElementById('upload-status');
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try{
+        const parsed = JSON.parse(ev.target.result);
+        if(parsed && parsed.settings && parsed.staff){
+          data = parsed;
+          saveData();
+          renderAll();
+          status.className = 'ok';
+          status.textContent = '✅ فایل JSON بارگذاری شد.';
+        } else {
+          status.className = 'err';
+          status.textContent = '⚠️ ساختار JSON معتبر نبود.';
+        }
+      }catch(err){
+        status.className = 'err';
+        status.textContent = '❌ خطا: ' + err.message;
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  // ================= رندر =================
+  function renderAll(){
+    renderKPIs();
+    renderStaffTable();
+    renderInventoryTables();
+    renderARTable();
+    renderSocial();
+    renderAlerts();
+    renderCharts();
+  }
+
+  function renderKPIs(){
+    const s = data.settings;
+    const totalSales = data.staff.reduce((a,b)=>a+(b.sales||0), 0);
+    const ach = s.monthlyTarget ? (totalSales/s.monthlyTarget)*100 : 0;
+    const gross = totalSales * (s.grossMarginPct/100);
+    const bep = s.grossMarginPct > 0 ? s.fixedCost / (s.grossMarginPct/100) : 0;
+
+    const lastDay = data.salesTrend && data.salesTrend.length ? data.salesTrend[data.salesTrend.length-1] : 0;
+    document.getElementById('kpi-sales-today').textContent = fmt(lastDay) + ' ریال';
+    document.getElementById('kpi-target-day').textContent = fmt(s.dailyTarget) + ' ریال';
+    document.getElementById('kpi-sales-month').textContent = fmt(totalSales) + ' ریال';
+    document.getElementById('kpi-sales-ach').textContent = ach.toFixed(1) + '٪';
+    document.getElementById('kpi-gross-profit').textContent = fmt(gross) + ' ریال';
+    document.getElementById('kpi-gross-margin').textContent = s.grossMarginPct + '٪';
+    document.getElementById('kpi-bep-store').textContent = fmt(bep) + ' ریال';
+    document.getElementById('kpi-bep-status').textContent = totalSales >= bep ? 'بالای سربه‌سر' : 'زیر سربه‌سر';
+    document.getElementById('kpi-cash').textContent = fmt(data.cash) + ' ریال';
+
+    const allInv = [...(data.inventoryTop||[]), ...(data.inventoryLow||[])];
+    let matched = 0;
+    allInv.forEach(i=>{ if(i.book === i.phys) matched++; });
+    const acc = allInv.length ? Math.round((matched/allInv.length)*100) : 0;
+    document.getElementById('kpi-inv-acc').textContent = toFa(acc) + '٪';
+    document.getElementById('kpi-inv-count').textContent = toFa(allInv.length);
+
+    document.getElementById('fin-store-bep').textContent = fmt(bep) + ' ریال';
+    document.getElementById('fin-fixed').textContent = fmt(s.fixedCost) + ' ریال';
+    document.getElementById('fin-margin').textContent = s.grossMarginPct + '٪';
+    const totalAR = (data.ar||[]).filter(x=>x.type === 'بدهکار').reduce((a,b)=>a+(b.amount||0), 0);
+    document.getElementById('fin-ar').textContent = fmt(totalAR) + ' ریال';
+
+    document.getElementById('weekly-snapshot-list').innerHTML = `
+      <li>فروش ماه: <strong>${fmt(totalSales)} ریال</strong> — تحقق <strong>${ach.toFixed(1)}٪</strong> از هدف</li>
+      <li>سود ناخالص برآوردی: <strong>${fmt(gross)} ریال</strong> (حاشیه ${s.grossMarginPct}٪)</li>
+      <li>نقطه سر به سر فروشگاه: <strong>${fmt(bep)} ریال</strong> — وضعیت: <strong>${totalSales >= bep ? 'بالای سربه‌سر' : 'زیر سربه‌سر'}</strong></li>
+      <li>دقت انبار روی ${toFa(allInv.length)} قلم: <strong>${toFa(acc)}٪</strong></li>
+    `;
+  }
+
+  function renderStaffTable(){
+    const tbody = document.getElementById('tbl-staff-sales');
+    tbody.innerHTML = '';
+    const s = data.settings;
+    (data.staff||[]).forEach(st=>{
+      const sales = st.sales || 0;
+      const target = st.target || 0;
+      const ach = target ? (sales/target)*100 : 0;
+      const commission = (Math.min(sales, target)*(s.grossMarginPct/100)*0.05) + (Math.max(0, sales-target)*0.025);
+      let badge = '<span class="badge b-red">زیر هدف</span>';
+      if(target === 0) badge = '<span class="badge b-blue">پشتیبان</span>';
+      else if(ach >= 100) badge = '<span class="badge b-green">تحقق کامل</span>';
+      else if(ach >= 60) badge = '<span class="badge b-amber">نزدیک هدف</span>';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-weight:700;">${st.name}</td>
+        <td>${st.role || 'فروشنده'}</td>
+        <td>${fmt(sales)}</td>
+        <td>${fmt(target)}</td>
+        <td style="font-weight:800;">${target ? ach.toFixed(1)+'٪' : '-'}</td>
+        <td>${fmt(commission)}</td>
+        <td>${badge}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderInventoryTables(){
+    const buildTable = (list, tbodyId) => {
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = '';
+      (list||[]).forEach((it, i)=>{
+        const diff = it.book - it.phys;
+        const risk = Math.abs(diff) * (it.price || 0);
+        let badge = '<span class="badge b-green">تطابق</span>';
+        if(Math.abs(diff) > 5) badge = '<span class="badge b-red">بحرانی</span>';
+        else if(Math.abs(diff) > 0) badge = '<span class="badge b-amber">بررسی</span>';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${toFa(i+1)}</td>
+          <td style="font-weight:700; text-align:right;">${it.name}</td>
+          <td>${toFa(it.book)}</td>
+          <td>${toFa(it.phys)}</td>
+          <td style="font-weight:800; color:${diff === 0 ? 'var(--success)' : 'var(--danger)'};">${diff === 0 ? '۰' : toFa(diff)}</td>
+          <td>${fmt(it.price)}</td>
+          <td style="color:${risk === 0 ? 'var(--success)' : 'var(--danger)'}; font-weight:800;">${fmt(risk)}</td>
+          <td>${badge}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    };
+    buildTable(data.inventoryTop, 'tbl-inv-top');
+    buildTable(data.inventoryLow, 'tbl-inv-low');
+  }
+
+  function renderARTable(){
+    const tbody = document.getElementById('tbl-ar');
+    tbody.innerHTML = '';
+    (data.ar||[]).forEach(a=>{
+      let badge = '<span class="badge b-green">عادی</span>';
+      if(a.days > 60) badge = '<span class="badge b-red">بحرانی</span>';
+      else if(a.days > 30) badge = '<span class="badge b-amber">نیاز به پیگیری</span>';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-weight:700;">${a.name}</td>
+        <td>${a.type}</td>
+        <td>${fmt(a.amount)}</td>
+        <td>${toFa(a.days)}</td>
+        <td>${badge}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderSocial(){
+    const s = data.social || {};
+    const ig = s.instagram || { followers:0, growthPct:0, posts:0, reach:0 };
+    const tg = s.telegram || { members:0, growthPct:0, posts:0 };
+    const wa = s.whatsapp || { members:0, growthPct:0, messages:0 };
+
+    document.getElementById('soc-ig-followers').textContent = toFa(ig.followers);
+    document.getElementById('soc-ig-growth').textContent = (ig.growthPct||0) + '٪';
+    document.getElementById('soc-tg-members').textContent = toFa((tg.members||0)+(wa.members||0));
+    document.getElementById('soc-posts').textContent = toFa((ig.posts||0)+(tg.posts||0));
+    document.getElementById('soc-online-sales').textContent = fmt(s.onlineSales||0) + ' ریال';
+
+    const totalSales = (data.staff||[]).reduce((a,b)=>a+(b.sales||0), 0);
+    const share = totalSales ? ((s.onlineSales||0)/totalSales)*100 : 0;
+    document.getElementById('soc-online-share').textContent = share.toFixed(1) + '٪';
+
+    document.getElementById('social-grid').innerHTML = `
+      <div class="social-card">
+        <h5>📸 اینستاگرام</h5>
+        <div class="big">${toFa(ig.followers)} فالوور</div>
+        <div class="sub">رشد: ${ig.growthPct||0}٪ | پست/استوری: ${toFa(ig.posts||0)} | بازدید: ${toFa(ig.reach||0)}</div>
+      </div>
+      <div class="social-card">
+        <h5>✈️ تلگرام</h5>
+        <div class="big">${toFa(tg.members||0)} عضو</div>
+        <div class="sub">رشد: ${tg.growthPct||0}٪ | پست: ${toFa(tg.posts||0)}</div>
+      </div>
+      <div class="social-card">
+        <h5>💬 واتساپ</h5>
+        <div class="big">${toFa(wa.members||0)} مخاطب</div>
+        <div class="sub">رشد: ${wa.growthPct||0}٪ | پیام: ${toFa(wa.messages||0)}</div>
+      </div>
+    `;
+  }
+
+  function renderAlerts(){
+    const list = document.getElementById('alerts-list');
+    list.innerHTML = '';
+    const s = data.settings;
+    const totalSales = (data.staff||[]).reduce((a,b)=>a+(b.sales||0), 0);
+    const bep = s.grossMarginPct > 0 ? s.fixedCost / (s.grossMarginPct/100) : 0;
+    const alerts = [];
+
+    if(totalSales < bep){
+      alerts.push({ level:'red', text:`فروش ماه (${fmt(totalSales)}) هنوز به نقطه سر به سر (${fmt(bep)}) نرسیده است.` });
+    }
+    (data.ar||[]).forEach(a=>{
+      if(a.type === 'بدهکار' && a.days > 60){
+        alerts.push({ level:'red', text:`مطالبه «${a.name}» با ${toFa(a.days)} روز تأخیر: ${fmt(a.amount)} ریال — پیگیری فوری.` });
+      }
+    });
+    [...(data.inventoryTop||[]), ...(data.inventoryLow||[])].forEach(it=>{
+      const diff = it.book - it.phys;
+      if(Math.abs(diff) > 5){
+        alerts.push({ level:'amber', text:`مغایرت انبار «${it.name}»: ${toFa(diff)} واحد — ریسک ${fmt(Math.abs(diff)*(it.price||0))} ریال.` });
+      }
+    });
+    if(alerts.length === 0){
+      alerts.push({ level:'blue', text:'هیچ هشدار بحرانی وجود ندارد. وضعیت مطلوب است.' });
+    }
+    alerts.forEach(a=>{
+      const div = document.createElement('div');
+      div.className = 'alert-item' + (a.level === 'red' ? ' red' : a.level === 'blue' ? ' blue' : '');
+      div.textContent = a.text;
+      list.appendChild(div);
+    });
+  }
+
+  // ================= نمودارها =================
+  function cssVar(name){
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function drawLineChart(canvasId, labels, values, color){
+    const canvas = document.getElementById(canvasId);
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.parentElement.clientWidth;
+    const H = canvas.height = 200;
+    ctx.clearRect(0,0,W,H);
+
+    const pad = 40;
+    const max = Math.max(...values, 1);
+    const stepX = (W - pad*2) / Math.max(labels.length-1, 1);
+    const textColor = cssVar('--muted') || '#64748b';
+    const gridColor = cssVar('--border') || '#e2e8f0';
+
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, H - pad);
+    ctx.lineTo(W - pad, H - pad);
+    ctx.stroke();
+
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, color + '55');
+    grad.addColorStop(1, color + '00');
+
+    ctx.beginPath();
+    values.forEach((v, i)=>{
+      const x = pad + i*stepX;
+      const y = H - pad - (v/max)*(H - pad*1.5);
+      if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(pad + (values.length-1)*stepX, H - pad);
+    ctx.lineTo(pad, H - pad);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    values.forEach((v, i)=>{
+      const x = pad + i*stepX;
+      const y = H - pad - (v/max)*(H - pad*1.5);
+      if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    values.forEach((v, i)=>{
+      const x = pad + i*stepX;
+      const y = H - pad - (v/max)*(H - pad*1.5);
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI*2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = textColor;
+    ctx.font = '10px Vazirmatn';
+    ctx.textAlign = 'center';
+    labels.forEach((l, i)=>{
+      const x = pad + i*stepX;
+      ctx.fillText(l, x, H - 15);
+    });
+  }
+
+  function drawBarChart(canvasId, labels, values){
+    const canvas = document.getElementById(canvasId);
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.parentElement.clientWidth;
+    const H = canvas.height = 200;
+    ctx.clearRect(0,0,W,H);
+
+    const pad = 40;
+    const max = Math.max(...values, 1);
+    const barW = (W - pad*2) / Math.max(values.length, 1) * 0.6;
+    const gap = (W - pad*2) / Math.max(values.length, 1) * 0.4;
+    const textColor = cssVar('--muted') || '#64748b';
+    const strongColor = cssVar('--text') || '#1e293b';
+    const primary = cssVar('--primary') || '#0f4c81';
+    const success = cssVar('--success') || '#16a34a';
+
+    values.forEach((v, i)=>{
+      const x = W - pad - (i+1)*(barW+gap) + gap/2;
+      const h = (v/max)*(H - pad*1.5);
+      const y = H - pad - h;
+
+      const grad = ctx.createLinearGradient(0, y, 0, y+h);
+      if(i % 2 === 0){ grad.addColorStop(0, primary); grad.addColorStop(1, primary + '99'); }
+      else { grad.addColorStop(0, success); grad.addColorStop(1, success + '99'); }
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, barW, h);
+
+      ctx.fillStyle = strongColor;
+      ctx.font = 'bold 10px Vazirmatn';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.round(v) + '٪', x + barW/2, y - 5);
+
+      ctx.fillStyle = textColor;
+      ctx.font = '10px Vazirmatn';
+      ctx.fillText(labels[i], x + barW/2, H - 15);
+    });
+  }
+
+  function renderCharts(){
+    const primary = cssVar('--primary') || '#0f4c81';
+    const purple = cssVar('--purple') || '#7c3aed';
+    const pink = cssVar('--pink') || '#db2777';
+
+    drawLineChart('chart-sales-trend', ['روز۱','روز۲','روز۳','روز۴','روز۵','روز۶','روز۷'], data.salesTrend || [0,0,0,0,0,0,0], primary);
+
+    const withTarget = (data.staff||[]).filter(s=>s.target > 0);
+    drawBarChart(
+      'chart-staff-ach',
+      withTarget.map(s=>s.name),
+      withTarget.map(s=>Math.min(150, (s.sales/s.target)*100))
+    );
+
+    drawLineChart(
+      'chart-category-share',
+      (data.categories||[]).map(c=>c.name),
+      (data.categories||[]).map(c=>c.sales),
+      purple
+    );
+
+    drawLineChart(
+      'chart-online-sales',
+      ['روز۱','روز۲','روز۳','روز۴','روز۵','روز۶','روز۷'],
+      (data.social && data.social.onlineSalesTrend) ? data.social.onlineSalesTrend : [0,0,0,0,0,0,0],
+      pink
+    );
+  }
+
+  // ================= خواندن data.json در شروع =================
+  async function loadRemoteData(){
+    try{
+      const res = await fetch('./data.json?t=' + Date.now(), { cache:'no-store' });
+      if(res.ok){
+        const remote = await res.json();
+        if(remote && remote.settings && remote.staff){
+          data = remote;
+          saveData();
+        }
+      }
+    }catch(e){}
+  }
+
+  // ================= راه‌اندازی =================
+  window.addEventListener('DOMContentLoaded', async ()=>{
+    initTheme();
+    await loadRemoteData();
+    renderAll();
+    window.addEventListener('resize', () => { renderCharts(); });
+  });
+</script>
+</body>
+</html>
